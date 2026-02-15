@@ -47,17 +47,34 @@ const EventTag = ({ tags } : { tags: string[] }) => {
 const EventDetailPage = async ({ params } : { params: Promise<{slug : string}> }) => {
    
     const { slug } = await params;
-    const response = await fetch(`${BASE_URL}/api/events/${slug}`);
-    const { event: { description, overview, image, date, time, location, mode, agenda, audience, tags, organizer  } } = await response.json();
+
+    let event: (IEvent & { _id: string }) | null = null;
+
+    try {
+        const response = await fetch(`${BASE_URL}/api/events/${slug}`, { next: { revalidate: 60 } });
+
+        if (!response.ok) {
+            if (response.status === 404) {
+                return notFound();
+            }
+            throw new Error("Failed to fetch event");
+        }
+
+        const data = await response.json();
+        event = data.event ?? null;
+    } catch (e) {
+        console.error("Event fetch failed", e);
+    }
+
+    if (!event) return notFound();
+
+    const { description, image, overview, date, time, location: eventLocation, mode, audience, agenda, organizer, tags, _id } = event;
+
     let bookings = 10;
 
     const similarEvents: IEvent[] = await getSimilarEvents(slug);
 
-    console.log("Similer Event: ", similarEvents);
-
-    if(!description) return notFound();
-  
-    return  (
+    return (
         <section id='event'>
             <div className="header">
                 <h1>Event Description</h1>
@@ -75,12 +92,12 @@ const EventDetailPage = async ({ params } : { params: Promise<{slug : string}> }
                         <h2>Overview</h2>
                         <p>{overview}</p>
                     </section>
-                
+
                     <section className="flex-col-gap-2">
                         <h2>Event Details</h2>
                         <EventDetailItem icon={Calendar} label={date} />
                         <EventDetailItem icon={Clock} label={time} />
-                        <EventDetailItem icon={Pin} label={location} />
+                        <EventDetailItem icon={Pin} label={eventLocation} />
                         <EventDetailItem icon={ScreenShare} label={mode} />
                         <EventDetailItem icon={User} label={audience} />
                     </section>
@@ -93,7 +110,7 @@ const EventDetailPage = async ({ params } : { params: Promise<{slug : string}> }
                     </section>
 
                     {tags?.[0] && <EventTag tags={tags} />}
-                
+
                 </div>
 
 
@@ -102,12 +119,12 @@ const EventDetailPage = async ({ params } : { params: Promise<{slug : string}> }
                 <aside className="booking">
                     <div className="signup-card">
                         <h2>Book your Spot</h2>
-                        { bookings > 0 ? (
-                            <p className="text-sm">Join {bookings} people booked their spot!</p>
+                        {bookings > 0 ? (
+                            <p className="text-sm">Join {bookings} people who booked their spot!</p>
                         ) : (
-                            <p className="text-sm">Be the first to book your slot!</p>    
+                            <p className="text-sm">Be the first to book your slot!</p>
                         )}
-                        <EventForm/>
+                        <EventForm eventId={_id} />
                     </div>
                 </aside>
 

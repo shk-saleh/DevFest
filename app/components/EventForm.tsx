@@ -1,18 +1,30 @@
 'use client'
 
+import { bookEvent } from "@/lib/actions/booking.actions";
+import posthog from "posthog-js";
 import { useState } from "react"
 
-const EventForm = () => {
+const EventForm = ({eventId} : {eventId: string}) => {
 
     const[email, setEmail] = useState('');
     const[submitted, setSubmitted] = useState(false);
-
-    const handleSubmit = (e: React.FormEvent) => {
+    
+    const handleSubmit = async (e: React.FormEvent) => {
+        
         e.preventDefault();
+        
+        const { success } = await bookEvent({eventId, email})
 
-        setTimeout(() => {
+        if(success){
             setSubmitted(true);
-        }, 1000);
+            console.log("Event booked!")
+            posthog.capture("event_booked", {eventId, email});
+        } 
+        else{
+            console.error("Event booking failed");
+            posthog.captureException(success);
+        }
+        
     }
  
     return(
