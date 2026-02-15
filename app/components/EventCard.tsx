@@ -12,10 +12,10 @@ interface Props {
 }
 
 
-const EventCard = ({title, image, location, date, time} : Props) => {
+const EventCard = ({title, slug,  image, location, date, time} : Props) => {
   return (
-    <Link href={`/events`} id="event-card" className="bg-black border border-gray-900 rounded-xl p-4">
-        <Image src={image} alt={title} className="rounded-xl mb-2" width={350} height={350} />
+    <Link href={`/event/${slug}`} id="event-card" className="bg-black border border-gray-900 rounded-xl p-4">
+        <Image src={image} alt={title} className="rounded-xl mb-2" width={450} height={350} />
         <div className="flex gap-1 items-center"><Pin className="w-4 h-4"/> <p className="text-sm font-light">{location}</p></div>
         <p className="title ">{title}</p>
         <div className="flex gap-2 text-sm font-light">
